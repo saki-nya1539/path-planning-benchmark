@@ -1,0 +1,25 @@
+name: 機能追加 / アルゴリズム実装
+description: 新しいプランナーや機能を追加するタスク
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: やること
+      description: 何を実装するか
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 完了条件
+      value: |
+        - [ ] 実装
+        - [ ] テストが通る（CI green）
+        - [ ] READMEを必要に応じて更新
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: メモ・参考資料
