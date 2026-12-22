@@ -17,6 +17,9 @@ from pathbench.metrics import path_length, total_turning
 from pathbench.scenarios import Scenario, default_scenarios
 
 FIELDS = ["planner", "scenario", "success", "length", "turning_rad", "expanded", "time_ms"]
+# Optional per-planner timings from PlanResult.stats; blank for planners that do not report them.
+STATS_FIELDS = ["build_ms", "query_ms"]
+COLUMNS = FIELDS + STATS_FIELDS
 
 
 def run(
@@ -41,6 +44,10 @@ def run(
                     "turning_rad": round(total_turning(result.path), 3) if result.success else None,
                     "expanded": result.expanded,
                     "time_ms": round(elapsed, 2),
+                    **{
+                        f: round(result.stats[f], 2) if f in result.stats else None
+                        for f in STATS_FIELDS
+                    },
                 }
             )
     return rows
@@ -55,13 +62,17 @@ def main(argv: list[str] | None = None) -> None:
         print("No planners registered yet. Implement one (see CONTRIBUTING.md).")
         return
     rows = run()
-    widths = {f: max(len(f), *(len(str(r[f])) for r in rows)) for f in FIELDS}
-    print("  ".join(f.ljust(widths[f]) for f in FIELDS))
+
+    def cell(row: dict, f: str) -> str:
+        return "" if f in STATS_FIELDS and row[f] is None else str(row[f])
+
+    widths = {f: max(len(f), *(len(cell(r, f)) for r in rows)) for f in COLUMNS}
+    print("  ".join(f.ljust(widths[f]) for f in COLUMNS).rstrip())
     for r in rows:
-        print("  ".join(str(r[f]).ljust(widths[f]) for f in FIELDS))
+        print("  ".join(cell(r, f).ljust(widths[f]) for f in COLUMNS).rstrip())
     if args.csv:
         with open(args.csv, "w", newline="") as fh:
-            writer = csv.DictWriter(fh, fieldnames=FIELDS)
+            writer = csv.DictWriter(fh, fieldnames=COLUMNS)
             writer.writeheader()
             writer.writerows(rows)
         print(f"wrote {args.csv}")
