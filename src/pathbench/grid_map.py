@@ -84,14 +84,28 @@ class GridMap:
 
     # -------------------------------------------------------- continuous space
     def segment_free(self, p: Point, q: Point, step: float = 0.1) -> bool:
-        """True if the straight segment p-q does not touch an obstacle cell."""
+        """True if the straight segment p-q does not touch an obstacle cell.
+
+        Points are sampled every ``step`` along the segment (both ends included)
+        and each one must lie in a free cell inside the map. All points are checked
+        at once with numpy, with the same arithmetic as :meth:`to_cell`
+        (cell = floor(v + 0.5)), so the result equals checking the points one by one.
+        """
         dist = float(np.hypot(q[0] - p[0], q[1] - p[1]))
         n = max(1, int(np.ceil(dist / step)))
-        for t in np.linspace(0.0, 1.0, n + 1):
-            pt = (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
-            if not self.is_free_point(pt):
+        t = np.linspace(0.0, 1.0, n + 1)
+        # v + 0.5 for every sample point; the cell index is floor() of these
+        fx = p[0] + (q[0] - p[0]) * t + 0.5
+        fy = p[1] + (q[1] - p[1]) * t + 0.5
+        # t is non-decreasing and floating-point rounding is monotonic, so each of
+        # fx, fy is monotonic: its first and last elements bound all the others.
+        # floor(v) is in [0, size) exactly when 0 <= v < size, so checking the two
+        # ends of the computed arrays decides whether every point is inside the map.
+        for f, size in ((fx, self.width), (fy, self.height)):
+            if not (0.0 <= f[0] < size and 0.0 <= f[-1] < size):
                 return False
-        return True
+        # All values are >= 0 here, where truncation toward zero equals floor().
+        return not self.occupancy[fy.astype(np.intp), fx.astype(np.intp)].any()
 
     def sample_free(self, rng: np.random.Generator) -> Point:
         """Uniformly sample a continuous point inside a free cell."""
