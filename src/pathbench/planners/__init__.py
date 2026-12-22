@@ -35,3 +35,4 @@ import pathbench.planners.dijkstra  # noqa: E402,F401
 import pathbench.planners.prm  # noqa: E402,F401
 import pathbench.planners.rrt  # noqa: E402,F401
 import pathbench.planners.rrt_star  # noqa: E402,F401
+import pathbench.planners.smoothed  # noqa: E402,F401

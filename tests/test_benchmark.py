@@ -28,8 +28,8 @@ def test_stats_columns_are_filled_only_for_planners_that_report_them(tmp_path):
     out = tmp_path / "r.csv"
     benchmark.main(["--planners", "astar,prm", "--csv", str(out)])
     header, first = out.read_text().splitlines()[:2]
-    assert header.endswith(",build_ms,query_ms")
-    assert first.startswith("astar,") and first.endswith(",,")  # blank for A*
+    assert header.endswith(",build_ms,query_ms,smooth_ms")
+    assert first.startswith("astar,") and first.endswith(",,,")  # blank for A*
 
 
 # ------------------------------------------------------------ multi-seed trials
@@ -104,10 +104,14 @@ def _open_scenario():
 def test_only_randomized_planners_get_a_new_seed_per_trial():
     assert {n: planners.REGISTRY[n].randomized for n in planners.available()} == {
         "astar": False,
+        "astar+shortcut": False,
         "dijkstra": False,
         "prm": True,
+        "prm+shortcut": True,
         "rrt": True,
+        "rrt+shortcut": True,
         "rrt_star": True,
+        "rrt_star+shortcut": True,
     }
     rows = benchmark.run(scenarios=_open_scenario(), trials=3, seed_start=5)
     sc = _open_scenario()[0]

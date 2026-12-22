@@ -17,6 +17,12 @@ NAMES = planners.available() or [
     pytest.param("none", marks=pytest.mark.skip(reason="no planners registered yet"))
 ]
 SCENARIOS = default_scenarios(seed=0)
+# Smoothing wrappers ("<name>+shortcut") return the wrapped planner's failure unchanged,
+# and the wrapped planner is already in this list. Running them on the unreachable map
+# would only repeat that (RRT* alone takes several seconds there), so they are skipped.
+UNREACHABLE_NAMES = [
+    n for n in planners.available() if getattr(planners.REGISTRY[n], "wraps", None) is None
+] or NAMES
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -31,7 +37,7 @@ def test_finds_valid_path(name, scenario):
         assert scenario.grid.segment_free(a, b), f"segment {a}->{b} hits an obstacle"
 
 
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", UNREACHABLE_NAMES)
 def test_reports_failure_when_unreachable(name):
     grid = GridMap.from_strings(
         [
