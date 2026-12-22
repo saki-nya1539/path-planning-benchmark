@@ -27,7 +27,3 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 ignore = ["B905"]  # zip(path, path[1:]) is intentionally unequal length
-
-[tool.ruff.lint.per-file-ignores]
-# One import line per planner, appended in order (see CONTRIBUTING.md); don't let isort merge them.
-"src/pathbench/planners/__init__.py" = ["I001"]
