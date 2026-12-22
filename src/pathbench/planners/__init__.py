@@ -30,4 +30,5 @@ def create(name: str, **kwargs) -> Planner:
 __all__ = ["Planner", "PlanResult", "REGISTRY", "register", "available", "create"]
 
 # --- planner modules (each new algorithm adds one import line here) ---
-from pathbench.planners import astar  # noqa: E402,F401
+import pathbench.planners.astar  # noqa: E402,F401
+import pathbench.planners.dijkstra  # noqa: E402,F401
