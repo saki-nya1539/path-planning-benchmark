@@ -6,7 +6,7 @@ Usage::
     python -m pathbench.plot --summary docs/results/summary.csv --out docs/images
     python -m pathbench.plot --planners astar,rrt_star --scenarios corridors
 
-Requires matplotlib (``pip install -e ".[viz]"``). Paths are planned on the spot
+Requires matplotlib (``pip install -e ".[plot]"``). Paths are planned on the spot
 with each planner's default settings (seed 0); bar charts are read from a summary
 CSV written by ``python -m pathbench.benchmark --summary-csv``.
 """
@@ -22,7 +22,6 @@ import matplotlib
 matplotlib.use("Agg")  # no display needed (CI, servers)
 
 import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib import font_manager  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 
 from pathbench import planners  # noqa: E402
@@ -57,17 +56,10 @@ METRICS = {  # metric -> (summary column, error column, y label, log scale)
     "turning_rad": ("turning_rad_mean", None, "turning_rad (mean)", False),
     "time_ms": ("time_ms_median", None, "time_ms (median, log scale)", True),
 }
-_JP_FONTS = ["Yu Gothic", "Meiryo", "MS Gothic", "Noto Sans CJK JP", "IPAexGothic", "IPAGothic"]
 
 
-def _setup_font() -> str:
-    """Use a Japanese font if one is installed; return the label for a failed plan."""
-    installed = {f.name for f in font_manager.fontManager.ttflist}
-    for name in _JP_FONTS:
-        if name in installed:
-            plt.rcParams["font.family"] = [name, "DejaVu Sans"]
-            return "失敗"
-    return "failed"  # no Japanese glyphs available (e.g. a bare CI image)
+# Every label in the figures is English, so the output does not depend on installed fonts.
+FAILED_LABEL = "failed"
 
 
 def base_of(name: str) -> str:
@@ -86,9 +78,7 @@ def _check_names(given: list[str] | None, allowed: list[str], what: str) -> list
 
 
 # ------------------------------------------------------------------ paths
-def plot_paths(
-    scenario: Scenario, names: list[str], out_file: Path, failed_label: str, title: str
-) -> Path:
+def plot_paths(scenario: Scenario, names: list[str], out_file: Path, title: str) -> Path:
     """Overlay the seed-0 path of each planner on the scenario's map."""
     grid = scenario.grid
     fig, ax = plt.subplots(figsize=(7.5, 6))
@@ -109,7 +99,7 @@ def plot_paths(
             ax.plot(xs, ys, color=color, linewidth=2, alpha=0.85, label=name)
         else:
             ax.plot(
-                [], [], color=color, linewidth=2, linestyle=":", label=f"{name} ({failed_label})"
+                [], [], color=color, linewidth=2, linestyle=":", label=f"{name} ({FAILED_LABEL})"
             )
     ax.plot(*scenario.start, marker="o", color="black", markersize=10, linestyle="", label="start")
     ax.plot(*scenario.goal, marker="*", color="black", markersize=15, linestyle="", label="goal")
@@ -198,7 +188,6 @@ def make_figures(
     sc_names = _check_names(scenario_names, [s.name for s in all_scenarios], "scenario")
     summary = read_summary(summary_path)
     out_dir.mkdir(parents=True, exist_ok=True)
-    failed_label = _setup_font()
 
     raw = [n for n in BASE_PLANNERS if n in names]
     smoothed = [n for n in BASE_PLANNERS if n + SMOOTHED_SUFFIX in names]
@@ -208,13 +197,11 @@ def make_figures(
             continue
         if raw:
             title = f"{sc.name}: paths (seed 0)"
-            files.append(plot_paths(sc, raw, out_dir / f"paths_{sc.name}.png", failed_label, title))
+            files.append(plot_paths(sc, raw, out_dir / f"paths_{sc.name}.png", title))
         if smoothed:
             title = f"{sc.name}: paths with shortcut smoothing (seed 0)"
             out = out_dir / f"paths_{sc.name}_shortcut.png"
-            files.append(
-                plot_paths(sc, [n + SMOOTHED_SUFFIX for n in smoothed], out, failed_label, title)
-            )
+            files.append(plot_paths(sc, [n + SMOOTHED_SUFFIX for n in smoothed], out, title))
     bar_names = [n for n in BAR_ORDER if n in names]
     for metric in METRICS:
         out = out_dir / f"bars_{metric}.png"

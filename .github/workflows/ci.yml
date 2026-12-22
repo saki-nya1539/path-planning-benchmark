@@ -31,10 +31,10 @@ jobs:
           cache: pip
       - run: pip install -e ".[dev]"
         if: matrix.python-version != '3.12'
-      # 3.12 also installs the plotting extras so the figure tests run instead of being skipped
-      - run: pip install -e ".[dev,viz]"
+      # 3.12 also installs the plotting extra so the figure tests run instead of being skipped
+      - run: pip install -e ".[dev,plot]"
         if: matrix.python-version == '3.12'
-      - run: pytest -v
+      - run: pytest -v --durations=15  # list the 15 slowest tests in the log
       - name: Draw figures (smoke test)
         if: matrix.python-version == '3.12'
         run: python -m pathbench.plot --planners astar,astar+shortcut --scenarios open --out /tmp/figures
