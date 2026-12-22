@@ -30,7 +30,14 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - run: pip install -e ".[dev]"
+        if: matrix.python-version != '3.12'
+      # 3.12 also installs the plotting extras so the figure tests run instead of being skipped
+      - run: pip install -e ".[dev,viz]"
+        if: matrix.python-version == '3.12'
       - run: pytest -v
+      - name: Draw figures (smoke test)
+        if: matrix.python-version == '3.12'
+        run: python -m pathbench.plot --planners astar,astar+shortcut --scenarios open --out /tmp/figures
       - name: Run benchmark (smoke test)
         run: python -m pathbench.benchmark --csv results.csv
       - uses: actions/upload-artifact@v4
