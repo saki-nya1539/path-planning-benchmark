@@ -56,6 +56,6 @@ git switch main && git pull && git branch -d feat/1-astar
 ## 新しいプランナーの追加方法
 1. `src/pathbench/planners/<name>.py` に `Planner` を継承したクラスを作る
 2. `@register` を付け、`name = "<name>"` を設定する
-3. `src/pathbench/planners/__init__.py` の末尾に `import pathbench.planners.<name>  # noqa: E402,F401` を追加する
+3. `src/pathbench/planners/__init__.py` の末尾の import 群に `import pathbench.planners.<name>  # noqa: E402,F401` を追加する（ruff の並び順チェックがあるので、アルファベット順の位置に入れる。`ruff check --fix` で自動で並べ替えられる）
 
 これだけで契約テスト（`tests/test_planner_contract.py`）とベンチマークの対象に自動で入ります。

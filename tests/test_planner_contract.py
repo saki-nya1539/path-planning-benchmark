@@ -1,6 +1,10 @@
 """Tests every registered planner must pass.
 
 A new planner is tested automatically as soon as it is registered.
+
+Sampling planners run with their default seed. PRM passes here on seed 0 by luck
+rather than by design (it fails on some seeds); see the note in tests/test_prm.py
+before treating a "prm" failure after a sampling-order change as a bug.
 """
 
 import pytest

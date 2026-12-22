@@ -32,5 +32,6 @@ __all__ = ["Planner", "PlanResult", "REGISTRY", "register", "available", "create
 # --- planner modules (each new algorithm adds one import line here) ---
 import pathbench.planners.astar  # noqa: E402,F401
 import pathbench.planners.dijkstra  # noqa: E402,F401
+import pathbench.planners.prm  # noqa: E402,F401
 import pathbench.planners.rrt  # noqa: E402,F401
 import pathbench.planners.rrt_star  # noqa: E402,F401

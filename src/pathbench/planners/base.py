@@ -13,6 +13,7 @@ class PlanResult:
     success: bool
     path: list[Point] = field(default_factory=list)  # start ... goal, empty on failure
     expanded: int = 0  # nodes expanded (graph search) or samples drawn (sampling)
+    stats: dict[str, float] = field(default_factory=dict)  # optional extra measurements
 
 
 class Planner(ABC):
