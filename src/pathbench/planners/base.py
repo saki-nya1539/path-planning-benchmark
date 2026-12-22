@@ -27,6 +27,9 @@ class Planner(ABC):
     """
 
     name: str = "base"
+    # True if results depend on a ``seed`` constructor argument (sampling planners).
+    # The benchmark passes a different seed per trial only to these planners.
+    randomized: bool = False
 
     @abstractmethod
     def plan(self, grid: GridMap, start: Cell, goal: Cell) -> PlanResult: ...
