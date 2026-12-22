@@ -18,6 +18,7 @@ class RRT(Planner):
     """
 
     name = "rrt"
+    randomized = True
 
     def __init__(
         self,

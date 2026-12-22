@@ -37,6 +37,7 @@ class PRM(Planner):
     """
 
     name = "prm"
+    randomized = True
 
     def __init__(self, n_samples: int = 500, k: int = 10, seed: int = 0) -> None:
         self.n_samples = n_samples
