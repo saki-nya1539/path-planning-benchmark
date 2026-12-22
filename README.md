@@ -35,12 +35,38 @@ A*・Dijkstra・RRT・RRT*・PRM を **同じ地図・同じ条件** で走ら�
 - `corridors`: 互い違いの壁でできた蛇行通路
 - `random_25pct`: 障害物率 25% のランダム地図（到達可能性を保証）
 
+## 結果
+30 回の試行（乱数を使うプランナーは seed 0〜29）の集計です。数値は [docs/results/summary.csv](docs/results/summary.csv)、作成条件は [docs/results/README.md](docs/results/README.md) にあります。考察は #9 でまとめます。
+
+### 経路の重ね描き（seed 0）
+地図の灰色が障害物、● が始点、★ が終点です。左が平滑化なし、右が shortcut smoothing をかけた経路です。
+
+| | 平滑化なし | 平滑化あり（+shortcut） |
+|---|---|---|
+| corridors | ![corridors](docs/images/paths_corridors.png) | ![corridors shortcut](docs/images/paths_corridors_shortcut.png) |
+| random_25pct | ![random_25pct](docs/images/paths_random_25pct.png) | ![random_25pct shortcut](docs/images/paths_random_25pct_shortcut.png) |
+
+### 経路長（平均 ± 標準偏差）
+斜線の棒が平滑化あり（+shortcut）です。色はプランナーごとに全部の図で同じです。
+
+![path length](docs/images/bars_length.png)
+
+### 計算時間（time_ms の中央値、対数軸）
+![time](docs/images/bars_time_ms.png)
+
+成功率・turning_rad の図と、ほかのシナリオの経路は [docs/images/](docs/images/) にあります。
+
 ## 使い方
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 pytest
 python -m pathbench.benchmark --csv results.csv
+python -m pathbench.benchmark --trials 30 --summary-csv summary.csv   # 平均・標準偏差
+
+# 図の作成（matplotlib が必要）
+pip install -e ".[viz]"
+python -m pathbench.plot --summary docs/results/summary.csv --out docs/images
 ```
 
 ## 構成
@@ -53,6 +79,7 @@ src/pathbench/
   metrics.py        # 経路長・滑らかさ
   scenarios.py      # 比較用の標準地図
   benchmark.py      # 全プランナー × 全シナリオを実行
+  plot.py           # 経路の重ね描き・指標の棒グラフ
 tests/
   test_planner_contract.py   # 全プランナー共通のテスト
 ```
