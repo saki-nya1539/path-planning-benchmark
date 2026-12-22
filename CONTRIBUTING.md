@@ -37,6 +37,10 @@ ruff check . && ruff format --check .
 pytest
 ```
 
+図のテスト（`tests/test_plot.py`）は matplotlib がないと飛ばされます。図の処理を変えたときは、
+`pip install -e ".[dev,plot]"` で matplotlib も入れてから `pytest` を実行してください。
+オプション依存は `plot`（図）、`app`（アプリ）、`viz`（両方）の3つです。
+
 ## 4. PR を出す
 ```bash
 git push -u origin feat/1-astar

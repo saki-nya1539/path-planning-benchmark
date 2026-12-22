@@ -65,7 +65,7 @@ python -m pathbench.benchmark --csv results.csv
 python -m pathbench.benchmark --trials 30 --summary-csv summary.csv   # 平均・標準偏差
 
 # 図の作成（matplotlib が必要）
-pip install -e ".[viz]"
+pip install -e ".[plot]"     # 図だけ。アプリ（#8）も使うなら ".[app]"、全部なら ".[viz]"
 python -m pathbench.plot --summary docs/results/summary.csv --out docs/images
 ```
 

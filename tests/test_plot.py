@@ -1,6 +1,6 @@
 import pytest
 
-pytest.importorskip("matplotlib")  # optional dependency: pip install -e ".[viz]"
+pytest.importorskip("matplotlib")  # optional dependency: pip install -e ".[plot]"
 
 from pathbench import benchmark, plot  # noqa: E402
 from pathbench.grid_map import GridMap  # noqa: E402
@@ -61,7 +61,7 @@ def test_failed_planner_is_marked_in_legend(tmp_path, monkeypatch):
     scenario = Scenario("blocked", grid, (0, 0), (4, 2))
     figures = []
     monkeypatch.setattr(plot.plt, "close", figures.append)  # keep the figure to inspect it
-    plot.plot_paths(scenario, ["astar"], tmp_path / "p.png", "failed", "blocked")
+    plot.plot_paths(scenario, ["astar"], tmp_path / "p.png", "blocked")
     labels = [t.get_text() for t in figures[0].axes[0].get_legend().get_texts()]
     assert "astar (failed)" in labels
 
