@@ -15,6 +15,8 @@ A*・Dijkstra・RRT・RRT*・PRM を **同じ地図・同じ条件** で走ら�
 | RRT* | サンプリング | ✅ #4 |
 | PRM | サンプリング | ✅ #5 |
 
+後処理: shortcut smoothing ✅ #14
+
 ## 比較する指標
 
 | 指標 | 意味 |

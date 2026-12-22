@@ -36,7 +36,7 @@ FIELDS = [
     "time_ms",
 ]
 # Optional per-planner timings from PlanResult.stats; blank for planners that do not report them.
-STATS_FIELDS = ["build_ms", "query_ms"]
+STATS_FIELDS = ["build_ms", "query_ms", "smooth_ms"]
 COLUMNS = FIELDS + STATS_FIELDS
 
 SUMMARY_COLUMNS = [
