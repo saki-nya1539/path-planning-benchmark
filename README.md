@@ -65,9 +65,29 @@ python -m pathbench.benchmark --csv results.csv
 python -m pathbench.benchmark --trials 30 --summary-csv summary.csv   # 平均・標準偏差
 
 # 図の作成（matplotlib が必要）
-pip install -e ".[plot]"     # 図だけ。アプリ（#8）も使うなら ".[app]"、全部なら ".[viz]"
+pip install -e ".[plot]"     # 図だけ。アプリも使うなら ".[plot,app]"（= ".[viz]"）
 python -m pathbench.plot --summary docs/results/summary.csv --out docs/images
 ```
+
+## アプリ
+Streamlit で、地図とプランナーを選んでその場で経路を比べたり、
+[docs/results/summary.csv](docs/results/summary.csv) の計測結果をシナリオごとに見たりできます。
+
+Demo: (準備中)
+
+```bash
+pip install -e ".[plot,app]"
+streamlit run app.py          # ブラウザで http://localhost:8501 が開く
+```
+
+- **Planner playground**: サイドバーで地図（標準シナリオ 4 つ、または障害物率と seed を指定した random）、
+  プランナー（複数可）、seed、パラメータ（Parameters）を選び、**Run** を押すと経路の重ね描きと指標の表が出ます。
+  押すまでは計算しません。
+- **Benchmark results**: 保存済みの summary.csv を読んで表示するだけで、計算はしません。
+
+![Planner playground](docs/images/app_playground.png)
+
+![Benchmark results](docs/images/app_benchmark.png)
 
 ## 構成
 ```
@@ -80,6 +100,8 @@ src/pathbench/
   scenarios.py      # 比較用の標準地図
   benchmark.py      # 全プランナー × 全シナリオを実行
   plot.py           # 経路の重ね描き・指標の棒グラフ
+app.py              # Streamlit アプリ
+requirements.txt    # Streamlit Community Cloud 用（.[plot,app] を入れる）
 tests/
   test_planner_contract.py   # 全プランナー共通のテスト
 ```

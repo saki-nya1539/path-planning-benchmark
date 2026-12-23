@@ -22,9 +22,11 @@ import matplotlib
 matplotlib.use("Agg")  # no display needed (CI, servers)
 
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.axes import Axes  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 
 from pathbench import planners  # noqa: E402
+from pathbench.planners.base import PlanResult  # noqa: E402
 from pathbench.scenarios import Scenario, default_scenarios  # noqa: E402
 
 BASE_PLANNERS = ["astar", "dijkstra", "rrt", "rrt_star", "prm"]
@@ -78,10 +80,11 @@ def _check_names(given: list[str] | None, allowed: list[str], what: str) -> list
 
 
 # ------------------------------------------------------------------ paths
-def plot_paths(scenario: Scenario, names: list[str], out_file: Path, title: str) -> Path:
-    """Overlay the seed-0 path of each planner on the scenario's map."""
+def draw_paths(
+    ax: Axes, scenario: Scenario, results: dict[str, PlanResult], title: str | None = None
+) -> None:
+    """Draw the map, start, goal and each planner's path (``{name: result}``) on ``ax``."""
     grid = scenario.grid
-    fig, ax = plt.subplots(figsize=(7.5, 6))
     ax.imshow(
         grid.occupancy,
         cmap="Greys",
@@ -91,8 +94,7 @@ def plot_paths(scenario: Scenario, names: list[str], out_file: Path, title: str)
         extent=(-0.5, grid.width - 0.5, grid.height - 0.5, -0.5),
         interpolation="nearest",
     )
-    for name in names:
-        result = planners.create(name).plan(grid, scenario.start, scenario.goal)
+    for name, result in results.items():
         color = COLORS[base_of(name)]
         if result.success:
             xs, ys = zip(*result.path)
@@ -103,11 +105,22 @@ def plot_paths(scenario: Scenario, names: list[str], out_file: Path, title: str)
             )
     ax.plot(*scenario.start, marker="o", color="black", markersize=10, linestyle="", label="start")
     ax.plot(*scenario.goal, marker="*", color="black", markersize=15, linestyle="", label="goal")
-    ax.set_title(title)
+    if title:
+        ax.set_title(title)
     ax.set_xlabel("x")
     ax.set_ylabel("y")
     ax.set_aspect("equal")
     ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1.0), frameon=False)
+
+
+def plot_paths(scenario: Scenario, names: list[str], out_file: Path, title: str) -> Path:
+    """Plan with each planner's defaults (seed 0) and save the overlay to ``out_file``."""
+    results = {
+        name: planners.create(name).plan(scenario.grid, scenario.start, scenario.goal)
+        for name in names
+    }
+    fig, ax = plt.subplots(figsize=(7.5, 6))
+    draw_paths(ax, scenario, results, title)
     fig.savefig(out_file, dpi=110, bbox_inches="tight")
     plt.close(fig)
     return out_file
@@ -128,46 +141,57 @@ def _num(value: str | None) -> float | None:
     return float(value) if value not in (None, "") else None
 
 
+def draw_metric_bars(
+    ax: Axes, summary: list[dict], metric: str, names: list[str], scenario: str
+) -> None:
+    """Draw one bar per planner for ``metric`` on ``scenario`` (rows from a summary CSV)."""
+    column, err_column, _, log = METRICS[metric]
+    by_key = {(r["planner"], r["scenario"]): r for r in summary}
+    for i, name in enumerate(names):
+        row = by_key.get((name, scenario))
+        value = _num(row[column]) if row else None
+        if value is None:  # planner not in the CSV, or no successful trial
+            ax.text(i, 0, "n/a", ha="center", va="bottom", fontsize=7, rotation=90)
+            continue
+        if value == 0:  # a zero-height bar is invisible; say so instead of looking missing
+            ax.text(i, 0, "0", ha="center", va="bottom", fontsize=7)
+        err = _num(row[err_column]) if err_column else None
+        ax.bar(
+            i,
+            value,
+            yerr=err,
+            capsize=3 if err else 0,
+            color=COLORS[base_of(name)],
+            edgecolor="black" if name.endswith(SMOOTHED_SUFFIX) else COLORS[base_of(name)],
+            hatch=SMOOTHED_HATCH if name.endswith(SMOOTHED_SUFFIX) else None,
+            linewidth=0.6,
+        )
+    ax.set_title(scenario)
+    ax.set_xticks(range(len(names)), names, rotation=60, ha="right", fontsize=8)
+    if log:
+        ax.set_yscale("log")
+    if metric == "success_rate":
+        ax.set_ylim(0, 1.05)
+    ax.grid(axis="y", alpha=0.3)
+
+
+def smoothing_legend_handles() -> list[Patch]:
+    """Legend entries explaining the hatch used for ``+shortcut`` bars."""
+    return [
+        Patch(facecolor="white", edgecolor="black", label="no smoothing"),
+        Patch(facecolor="white", edgecolor="black", hatch=SMOOTHED_HATCH, label="+shortcut"),
+    ]
+
+
 def plot_metric(
     summary: list[dict], metric: str, names: list[str], scenarios: list[str], out_file: Path
 ) -> Path:
     """One subplot per scenario, one bar per planner."""
-    column, err_column, ylabel, log = METRICS[metric]
-    by_key = {(r["planner"], r["scenario"]): r for r in summary}
     fig, axes = plt.subplots(1, len(scenarios), figsize=(3.6 * len(scenarios), 4.2), squeeze=False)
     for ax, sc in zip(axes[0], scenarios):
-        for i, name in enumerate(names):
-            row = by_key.get((name, sc))
-            value = _num(row[column]) if row else None
-            if value is None:  # planner not in the CSV, or no successful trial
-                ax.text(i, 0, "n/a", ha="center", va="bottom", fontsize=7, rotation=90)
-                continue
-            if value == 0:  # a zero-height bar is invisible; say so instead of looking missing
-                ax.text(i, 0, "0", ha="center", va="bottom", fontsize=7)
-            err = _num(row[err_column]) if err_column else None
-            ax.bar(
-                i,
-                value,
-                yerr=err,
-                capsize=3 if err else 0,
-                color=COLORS[base_of(name)],
-                edgecolor="black" if name.endswith(SMOOTHED_SUFFIX) else COLORS[base_of(name)],
-                hatch=SMOOTHED_HATCH if name.endswith(SMOOTHED_SUFFIX) else None,
-                linewidth=0.6,
-            )
-        ax.set_title(sc)
-        ax.set_xticks(range(len(names)), names, rotation=60, ha="right", fontsize=8)
-        if log:
-            ax.set_yscale("log")
-        if metric == "success_rate":
-            ax.set_ylim(0, 1.05)
-        ax.grid(axis="y", alpha=0.3)
-    axes[0][0].set_ylabel(ylabel)
-    legend = [Patch(facecolor="white", edgecolor="black", label="no smoothing")]
-    legend.append(
-        Patch(facecolor="white", edgecolor="black", hatch=SMOOTHED_HATCH, label="+shortcut")
-    )
-    fig.legend(handles=legend, loc="upper right", ncols=2, frameon=False)
+        draw_metric_bars(ax, summary, metric, names, sc)
+    axes[0][0].set_ylabel(METRICS[metric][2])
+    fig.legend(handles=smoothing_legend_handles(), loc="upper right", ncols=2, frameon=False)
     fig.suptitle(metric, x=0.02, ha="left")
     fig.tight_layout(rect=(0, 0, 1, 0.94))
     fig.savefig(out_file, dpi=110)
