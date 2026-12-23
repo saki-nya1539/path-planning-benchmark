@@ -73,8 +73,6 @@ python -m pathbench.plot --summary docs/results/summary.csv --out docs/images
 Streamlit で、地図とプランナーを選んでその場で経路を比べたり、
 [docs/results/summary.csv](docs/results/summary.csv) の計測結果をシナリオごとに見たりできます。
 
-Demo: (準備中)
-
 ```bash
 pip install -e ".[plot,app]"
 streamlit run app.py          # ブラウザで http://localhost:8501 が開く
@@ -101,7 +99,7 @@ src/pathbench/
   benchmark.py      # 全プランナー × 全シナリオを実行
   plot.py           # 経路の重ね描き・指標の棒グラフ
 app.py              # Streamlit アプリ
-requirements.txt    # Streamlit Community Cloud 用（.[plot,app] を入れる）
+requirements.txt    # アプリの実行に必要なもの（.[plot,app] を入れる）
 tests/
   test_planner_contract.py   # 全プランナー共通のテスト
 ```
