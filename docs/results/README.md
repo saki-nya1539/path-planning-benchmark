@@ -1,37 +1,37 @@
-# ベンチマーク結果
+# Benchmark results
 
-| ファイル | 内容 |
+| File | Contents |
 |---|---|
-| `summary.csv` | プランナー × シナリオごとの集計（成功率、経路長・turning_rad の平均と標準偏差、time_ms の平均・標準偏差・中央値、expanded の平均） |
-| `raw.csv` | 1回の試行ごとの生の結果（`trial`、`seed`、`build_ms` / `query_ms` / `smooth_ms` を含む） |
+| `summary.csv` | Aggregates per planner × scenario (success rate; mean and std of length and turning_rad; mean, std and median of time_ms; mean of expanded) |
+| `raw.csv` | Raw result of every single trial (including `trial`, `seed`, `build_ms` / `query_ms` / `smooth_ms`) |
 
-`docs/images/` の棒グラフは `summary.csv` から作っています（`python -m pathbench.plot`）。
+The bar charts in `docs/images/` are made from `summary.csv` (`python -m pathbench.plot`).
 
-## 作成条件
+## Conditions
 
-| 項目 | 値 |
+| Item | Value |
 |---|---|
-| 作成日 | 2026-12-22 |
-| コマンド | `python -m pathbench.benchmark --trials 30 --summary-csv docs/results/summary.csv --csv docs/results/raw.csv` |
-| 試行回数 | 30（乱数を使うプランナーは seed 0〜29。A* / Dijkstra も同じ回数実行） |
-| プランナー | astar, astar+shortcut, dijkstra, prm, prm+shortcut, rrt, rrt+shortcut, rrt_star, rrt_star+shortcut（すべて既定のパラメータ） |
-| Python | 3.14.0（numpy 2.5.5） |
+| Date | 2026-12-22 |
+| Command | `python -m pathbench.benchmark --trials 30 --summary-csv docs/results/summary.csv --csv docs/results/raw.csv` |
+| Trials | 30 (seeds 0–29 for the randomized planners; A* / Dijkstra are also run the same number of times) |
+| Planners | astar, astar+shortcut, dijkstra, prm, prm+shortcut, rrt, rrt+shortcut, rrt_star, rrt_star+shortcut (all with default parameters) |
+| Python | 3.14.0 (numpy 2.5.5) |
 | OS | Windows 11 |
-| CPU | 13th Gen Intel Core i5-1335U（10コア / 12スレッド） |
-| 実行方法 | 他の処理と並行させず1プロセスで実行（所要 129 秒） |
+| CPU | 13th Gen Intel Core i5-1335U (10 cores / 12 threads) |
+| How it was run | A single process with nothing else running in parallel (took 129 s) |
 
-### 計測のやり直しについて
-同じコマンドを3回実行し、3回目の結果を採用しました。1回目と2回目は、計測中にバックグラウンドの処理で PC が一時的に遅くなり、一部のプランナーの時間だけが大きくなっていました。
+### Why the measurement was repeated
+The same command was run three times and the third run was adopted. During the first and second runs, background activity temporarily slowed the PC down, and only some planners' times became much larger.
 
-- 1回目: rrt_star+shortcut の corridors の試行 7〜23 だけ、1回の反復あたりの時間が約2.5倍になった
-- 2回目: astar / astar+shortcut の時間が、ほかの回の約2倍になった
+- Run 1: only for rrt_star+shortcut on corridors, trials 7–23, the time per iteration became about 2.5×
+- Run 2: the times of astar / astar+shortcut were about 2× those of the other runs
 
-3回目は次の2つの検査をどちらも満たしました。
+Run 3 passed both of the following checks.
 
-- 平滑化なし・ありの組で、time_ms の中央値の差が smooth_ms とほぼ一致する
-- どの行も、ほかの2回の両方から 30% 以上外れていない
+- For each pair without and with smoothing, the difference in median time_ms closely matches smooth_ms
+- No row deviates by 30% or more from both of the other two runs
 
-時間以外の列（success、length、turning_rad、expanded）は、3回とも完全に同じでした。
+The columns other than time (success, length, turning_rad, expanded) were exactly the same in all three runs.
 
-経路長・成功率・expanded は seed が同じなら環境によらず同じ値になります。
-time_ms（と build_ms / query_ms / smooth_ms）は PC の状態で変わるので、比べるときは同じ条件で測った値どうしで比べてください。
+Path length, success rate and expanded are the same in any environment for the same seed.
+time_ms (and build_ms / query_ms / smooth_ms) changes with the state of the PC, so compare only values measured under the same conditions.
