@@ -50,7 +50,7 @@ A*・Dijkstra・RRT・RRT*・PRM を **同じ地図・同じ条件** で走ら�
 
 - **試行**: プランナー・地図ごとに30回。地図は固定し（`random_25pct` も1回だけ生成）、変えるのはプランナーの seed だけです（RRT・RRT\*・PRM は seed 0〜29）。A\* と Dijkstra も、時間のばらつきを測るため30回実行します。
 - **集計**: 経路の指標は成功した試行だけで平均し、時間はすべての試行で集計します。標準偏差は標本標準偏差です。
-- **計測環境**: Python 3.14.0（numpy 2.5.5）、Windows 11、13th Gen Intel Core i5-1335U、他の処理と並行させず1プロセスで実行。コマンド、日付、計測の手順は [docs/results/README.md](docs/results/README.md) にあります。
+- **計測環境**: Python 3.14.0（numpy 2.5.5）、Windows 11、13th Gen Intel Core i5-1335U、ベンチマークを並列に走らせず1プロセスで実行。コマンド、日付、計測の手順は [docs/results/README.md](docs/results/README.md) にあります。
 
 ## 結果
 ### 結果の表（自動生成）
@@ -148,7 +148,7 @@ A\* と Dijkstra はどの地図でも同じ長さの経路を返します（ど
 | corridors | 610 | 660 | 1.08倍 | 4.42 / 4.14 |
 | random_25pct | 230 | 680 | 3.0倍 | 1.48 / 3.90 |
 
-`open` では octile 距離が実際の距離と一致するので、A\* はゴールへまっすぐ進みます。`corridors` では壁のせいで経路が直線から大きく外れ、ヒューリスティックが残りの距離を大きく見積もり不足するため、A\* も Dijkstra とほぼ同じ数のノードを展開します。そのうえヒューリスティックの計算の分だけ、わずかに遅くなります（4.42 ms と 4.14 ms）。同じ長さの経路が複数あるときの選び方が違うため、`turning_rad` は異なります（`corridors` で 17.28 と 13.35）。
+`open` では octile 距離が実際の距離と一致するので、A\* はゴールへまっすぐ進みます。`corridors` では壁のせいで経路が直線から大きく外れ、ヒューリスティックが残りの距離を大きく見積もり不足するため、A\* も Dijkstra とほぼ同じ数のノードを展開します。この地図では A\* の時間の中央値が Dijkstra より約 0.3 ms 長くなりました（4.42 ms と 4.14 ms）。ただし、この差はどちらの時間の標準偏差（0.34 ms と 0.54 ms）よりも小さいので、ヒューリスティックの計算の分ではなく計測のばらつきである可能性があります。同じ長さの経路が複数あるときの選び方が違うため、`turning_rad` は異なります（`corridors` で 17.28 と 13.35）。
 
 ### 2. 格子と連続空間の違い
 A\* が最短なのは、8方向の格子の移動でできた経路（45度刻みの向きだけ）の中だけです。RRT\* は連続空間で任意の角度に進めます。
@@ -161,13 +161,13 @@ A\* が最短なのは、8方向の格子の移動でできた経路（45度刻�
 |---|---:|---:|---:|---:|---|
 | open | 38.18 | 38.18 | 38.94 | 38.18 | 0.31 / 70.5（228倍） |
 | wall_with_gap | 45.21 | 42.32 | 42.58 | 41.96 | 2.89 / 93.3（32倍） |
-| corridors | 95.80 | 91.20 | 88.32 | 87.97 | 8.78 / 705.4（80倍） |
+| corridors | 95.80 | 91.20 | 88.31 | 87.97 | 8.78 / 705.4（80倍） |
 | random_25pct | 47.21 | 41.75 | 41.48 | 41.27 | 3.69 / 247.8（67倍） |
 
 （経路長は30試行の平均）
 
 - shortcut をかけると、A\* は RRT\* に近づきます。A\*+shortcut は `open` と `wall_with_gap` で RRT\* より短く、ほかの地図でも長いのは最大 3.3% で、しかも 32〜228倍速いです。
-- **`corridors` で RRT\* が勝つ理由**: shortcut は元の経路の点しか使えず、A\* の点はマス目の中心です。壁の端を回り込むのに最適な点は一般にマス目の中心からずれているので、A\*+shortcut には少し長い折れ線が残ります（91.20 と 88.32）。RRT\* は連続空間にノードを置き、再配線で磨きます。
+- **`corridors` で RRT\* が勝つ理由**: shortcut は元の経路の点しか使えず、A\* の点はマス目の中心です。壁の端を回り込むのに最適な点は一般にマス目の中心からずれているので、A\*+shortcut には少し長い折れ線が残ります（91.20 と 88.31）。RRT\* は連続空間にノードを置き、再配線で磨きます。
 - 平滑化の効果は RRT で最も大きく（12.9〜19.8% 短縮）、RRT\* で最も小さい（0.4〜1.9%）です。RRT\* の経路は再配線の時点ですでにまっすぐになっているためです。RRT\*+shortcut は `wall_with_gap`・`corridors`・`random_25pct` で最短でした。
 - 平滑化は軽い処理です（`smooth_ms` の中央値は最大 4.49 ms）。ただし A\* 本体と比べると無視できず、`corridors` では 3.71 ms かかり、A\* の時間の中央値がほぼ2倍になります（4.42 → 8.78 ms）。A\* の経路は1マスごとに点があり、shortcut は各点から最も遠い点の順に線分を調べるためです。
 
@@ -225,13 +225,12 @@ PRM は空き領域を一様にサンプリングするので、1マスの隙間
 - プランナーを自律移動ロボットのシミュレータに組み込む。
 
 ## このプロジェクトで学んだこと
-- **開発の流れ**: すべての変更を Issue → ブランチ → PR → CI → Squash and merge の流れで進めました（[CONTRIBUTING.md](CONTRIBUTING.md)）。`main` にはブランチ保護のルールセットをかけ、lint と test（Python 3.10/3.11/3.12）を必須チェックにしています（最初の PR は [PR #10](https://github.com/saki-nya1539/path-planning-benchmark/pull/10)）。
+- **開発の流れ**: 最初の雛形のあとは、すべての変更が Issue → ブランチ → PR → CI → Squash and merge を通りました（[CONTRIBUTING.md](CONTRIBUTING.md)、最初の PR は [PR #10](https://github.com/saki-nya1539/path-planning-benchmark/pull/10)）。`main` のルールセットでは、PR を必須にし、force push と削除を禁止し、`lint`・`test (3.10)`・`test (3.11)`・`test (3.12)` を必須チェックにしています。`app` のジョブもすべての PR で実行しますが、必須チェックには入れていません。
 - **最適化の前に計測する**: [#13](https://github.com/saki-nya1539/path-planning-benchmark/issues/13) は「衝突判定が RRT の遅さの原因」という前提でしたが、計測するとベクトル化しても RRT の時間はほとんど変わらず（線分が短いため）、速くなったのは長い線分だけでした（長さ10で約2.7倍、[PR #16](https://github.com/saki-nya1539/path-planning-benchmark/pull/16) の計測）。変更は PRM や RRT\* のために残し、RRT の調査は [#15](https://github.com/saki-nya1539/path-planning-benchmark/issues/15) に移しました。
 - **テストが誤りを検出できるかを確かめる**: わざと誤った実装に差し替えて、テストで不一致が出ることを確認しました（[PR #16](https://github.com/saki-nya1539/path-planning-benchmark/pull/16)）。RRT\* の再配線が実際に起き、保存したコストがすべて正しいままであることも確認しました（[PR #17](https://github.com/saki-nya1539/path-planning-benchmark/pull/17)）。
 - **不利な結果も隠さない**: PRM は既定値では狭い通路で失敗しましたが、既定値を調整して隠さず、成功率として記録しました（[PR #19](https://github.com/saki-nya1539/path-planning-benchmark/pull/19)）。
 - **公平な比較の設計**: 地図は固定してプランナーの seed だけを変え（[PR #20](https://github.com/saki-nya1539/path-planning-benchmark/pull/20)）、shortcut はサンプリング系だけでなく A\* にもかけました（[PR #21](https://github.com/saki-nya1539/path-planning-benchmark/pull/21)）。
 - **計測の信頼性**: ベンチマークを3回実行し、検査の基準を決めて公開する回を選びました（[PR #22](https://github.com/saki-nya1539/path-planning-benchmark/pull/22)）。
-- **開発の進め方**: コードの実装には AI のコーディング支援（Claude Code）を使いました。課題の設定、Issue と完了条件の作成、方針の判断、結果のレビューは自分で行いました。
 
 ## 使い方
 ```bash

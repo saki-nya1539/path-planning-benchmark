@@ -18,7 +18,7 @@ The bar charts in `docs/images/` are made from `summary.csv` (`python -m pathben
 | Python | 3.14.0 (numpy 2.5.5) |
 | OS | Windows 11 |
 | CPU | 13th Gen Intel Core i5-1335U (10 cores / 12 threads) |
-| How it was run | A single process with nothing else running in parallel (took 129 s) |
+| How it was run | A single benchmark process, with no parallel runs (took 129 s) |
 
 ### Why the measurement was repeated
 The same command was run three times and the third run was adopted. During the first and second runs, background activity temporarily slowed the PC down, and only some planners' times became much larger.
@@ -28,7 +28,7 @@ The same command was run three times and the third run was adopted. During the f
 
 Run 3 passed both of the following checks.
 
-- For each pair without and with smoothing, the difference in median time_ms closely matches smooth_ms
+- For each pair without and with smoothing, the difference in median time_ms minus the median smooth_ms is within 15% of the unsmoothed median + 2 ms
 - No row deviates by 30% or more from both of the other two runs
 
 The columns other than time (success, length, turning_rad, expanded) were exactly the same in all three runs.

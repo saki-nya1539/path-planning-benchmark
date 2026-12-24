@@ -50,7 +50,7 @@ Diagonal moves on the grid are allowed only when both adjacent orthogonal cells 
 
 - **Trials**: 30 per planner and map. The maps are fixed (`random_25pct` is generated once); only the planner's seed changes (0–29 for RRT, RRT\* and PRM). A\* and Dijkstra are also run 30 times to measure the spread of their time.
 - **Aggregation**: path metrics are averaged over successful trials only; time is taken over all trials. Standard deviations are sample standard deviations.
-- **Environment**: Python 3.14.0 (numpy 2.5.5), Windows 11, 13th Gen Intel Core i5-1335U, one process with nothing else running. The command, date and the measurement procedure are in [docs/results/README.md](docs/results/README.md).
+- **Environment**: Python 3.14.0 (numpy 2.5.5), Windows 11, 13th Gen Intel Core i5-1335U, a single benchmark process (no parallel runs). The command, date and the measurement procedure are in [docs/results/README.md](docs/results/README.md).
 
 ## Results
 ### Results tables (generated)
@@ -148,7 +148,7 @@ A\* and Dijkstra return paths of the same length on every map (both are optimal 
 | corridors | 610 | 660 | 1.08× | 4.42 / 4.14 |
 | random_25pct | 230 | 680 | 3.0× | 1.48 / 3.90 |
 
-On `open` the octile heuristic equals the true distance, so A\* walks straight to the goal. On `corridors` the walls force the path far away from the straight line, the heuristic underestimates the remaining cost by a lot, and A\* ends up expanding almost as many nodes as Dijkstra; computing the heuristic then makes it slightly slower (4.42 vs 4.14 ms). The two planners break ties between equally short paths differently, so their `turning_rad` differs (17.28 vs 13.35 on `corridors`).
+On `open` the octile heuristic equals the true distance, so A\* walks straight to the goal. On `corridors` the walls force the path far away from the straight line, the heuristic underestimates the remaining cost by a lot, and A\* ends up expanding almost as many nodes as Dijkstra. Its median time there is about 0.3 ms longer than Dijkstra's (4.42 vs 4.14 ms), but that gap is smaller than the standard deviation of either planner's time (0.34 and 0.54 ms), so it may be measurement noise rather than the cost of computing the heuristic. The two planners break ties between equally short paths differently, so their `turning_rad` differs (17.28 vs 13.35 on `corridors`).
 
 ### 2. Grid vs continuous space
 A\* is optimal only among paths made of 8-connected grid moves, which can only go in multiples of 45°. RRT\* moves in continuous space at any angle.
@@ -161,13 +161,13 @@ A\* is optimal only among paths made of 8-connected grid moves, which can only g
 |---|---:|---:|---:|---:|---|
 | open | 38.18 | 38.18 | 38.94 | 38.18 | 0.31 / 70.5 (228×) |
 | wall_with_gap | 45.21 | 42.32 | 42.58 | 41.96 | 2.89 / 93.3 (32×) |
-| corridors | 95.80 | 91.20 | 88.32 | 87.97 | 8.78 / 705.4 (80×) |
+| corridors | 95.80 | 91.20 | 88.31 | 87.97 | 8.78 / 705.4 (80×) |
 | random_25pct | 47.21 | 41.75 | 41.48 | 41.27 | 3.69 / 247.8 (67×) |
 
 (Path length, mean of 30 trials.)
 
 - Shortcut smoothing brings A\* close to RRT\*: A\*+shortcut is shorter than RRT\* on `open` and `wall_with_gap`, and at most 3.3% longer elsewhere, while being 32–228× faster.
-- **Why RRT\* wins on `corridors`**: the shortcut can only keep points of the original path, and A\*'s points are cell centres. The best points for turning around the end of each wall are generally not cell centres, so A\*+shortcut keeps a slightly longer polyline (91.20 vs 88.32). RRT\* places and rewires its nodes in continuous space.
+- **Why RRT\* wins on `corridors`**: the shortcut can only keep points of the original path, and A\*'s points are cell centres. The best points for turning around the end of each wall are generally not cell centres, so A\*+shortcut keeps a slightly longer polyline (91.20 vs 88.31). RRT\* places and rewires its nodes in continuous space.
 - Smoothing helps RRT the most (12.9–19.8% shorter), and RRT\* the least (0.4–1.9%), because rewiring has already straightened its path. RRT\*+shortcut is the shortest planner on `wall_with_gap`, `corridors` and `random_25pct`.
 - Smoothing is cheap (median `smooth_ms` ≤ 4.49 ms), but not free compared with A\* itself: on `corridors` it takes 3.71 ms, almost doubling A\*'s median time (4.42 → 8.78 ms). A\* paths have one point per cell, and the shortcut checks segments from each point to the farthest ones first.
 
@@ -225,13 +225,12 @@ Even with 4× the samples and k = 15, `wall_with_gap` still failed 3 of 30 times
 - Integrate the planners into a simulator for autonomous mobile robots.
 
 ## What I learned
-- **Workflow**: every change went Issue → branch → PR → CI → Squash and merge, following [CONTRIBUTING.md](CONTRIBUTING.md); a branch ruleset on `main` requires the lint and test (Python 3.10/3.11/3.12) checks to pass ([PR #10](https://github.com/saki-nya1539/path-planning-benchmark/pull/10) was the first).
+- **Workflow**: after the initial scaffold, every change went through Issue → branch → PR → CI → Squash and merge, following [CONTRIBUTING.md](CONTRIBUTING.md) (the first PR was [PR #10](https://github.com/saki-nya1539/path-planning-benchmark/pull/10)). A ruleset on `main` requires a pull request, blocks force pushes and deletion, and requires the `lint`, `test (3.10)`, `test (3.11)` and `test (3.12)` checks; the `app` job also runs on every PR but is not a required check.
 - **Measure before optimizing**: [#13](https://github.com/saki-nya1539/path-planning-benchmark/issues/13) assumed collision checking made RRT slow. Measurement showed that vectorizing it barely changed RRT's time (its segments are short), and helped only long segments (about 2.7× for length 10, from the [PR #16](https://github.com/saki-nya1539/path-planning-benchmark/pull/16) measurement). I kept the change for PRM and RRT\* and moved the RRT investigation to [#15](https://github.com/saki-nya1539/path-planning-benchmark/issues/15).
 - **Check that the tests can catch mistakes**: I swapped in deliberately wrong implementations and confirmed that the tests reported mismatches ([PR #16](https://github.com/saki-nya1539/path-planning-benchmark/pull/16)), and checked that RRT\* rewiring really happens and keeps every stored cost correct ([PR #17](https://github.com/saki-nya1539/path-planning-benchmark/pull/17)).
 - **Do not hide unfavourable results**: PRM failed in narrow passages with its defaults; I kept the defaults and recorded the failures as a success rate rather than tuning them away ([PR #19](https://github.com/saki-nya1539/path-planning-benchmark/pull/19)).
 - **Design a fair comparison**: the maps stay fixed and only the planner's seed changes ([PR #20](https://github.com/saki-nya1539/path-planning-benchmark/pull/20)), and the shortcut is applied to A\* too, not only to the sampling planners ([PR #21](https://github.com/saki-nya1539/path-planning-benchmark/pull/21)).
 - **Make measurements trustworthy**: I ran the benchmark three times and chose the run to publish with explicit checks ([PR #22](https://github.com/saki-nya1539/path-planning-benchmark/pull/22)).
-- **How the work was done**: the code was implemented with an AI coding assistant (Claude Code). I set the problems, wrote the Issues and their completion criteria, made the design decisions and reviewed the results.
 
 ## Usage
 ```bash

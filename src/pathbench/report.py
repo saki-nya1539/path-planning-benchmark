@@ -45,21 +45,29 @@ def load_summary(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(f))
 
 
+def fmt(value: float, digits: int = 2) -> str:
+    """The rounding used everywhere in the README (Python's format, on the float value)."""
+    return f"{value:.{digits}f}"
+
+
+def fmt_time(value: float) -> str:
+    """Times: two decimals below 10 ms, one decimal from 10 ms."""
+    return fmt(value, 2) if value < 10 else fmt(value, 1)
+
+
 def _num(value: str, digits: int) -> str:
-    return "n/a" if value == "" else f"{float(value):.{digits}f}"
+    return "n/a" if value == "" else fmt(float(value), digits)
 
 
 def _time(value: str) -> str:
-    if value == "":
-        return "n/a"
-    v = float(value)
-    return f"{v:.2f}" if v < 10 else f"{v:.1f}"
+    return "n/a" if value == "" else fmt_time(float(value))
 
 
 def _length(mean: str, std: str) -> str:
     if mean == "":
         return "n/a"
-    return f"{float(mean):.2f}" if std == "" else f"{float(mean):.2f} ± {float(std):.2f}"
+    m = fmt(float(mean))
+    return m if std == "" else f"{m} ± {fmt(float(std))}"
 
 
 def results_tables(rows: list[dict[str, str]], lang: str = "en") -> str:
